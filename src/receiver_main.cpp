@@ -13,6 +13,7 @@ struct NodeSlot {
 };
 
 static constexpr size_t NUMBER_OF_NODES = 4;
+static uint32_t lastPollMillis = 0;
 
 static NodeSlot SLOTS[NUMBER_OF_NODES] = {};
 static portMUX_TYPE slotMux = portMUX_INITIALIZER_UNLOCKED;
@@ -48,29 +49,31 @@ void setup() {
 }
 
 void loop() {
-  for (auto & i : SLOTS) {
-    NodeSlot snapshot;
-    bool hasNew = false;
+  if (const uint32_t now = millis(); now - lastPollMillis >= 1000) {
+    lastPollMillis = now;
+    for (auto & i : SLOTS) {
+      NodeSlot snapshot;
+      bool hasNew = false;
 
-    portENTER_CRITICAL(&slotMux);
-    if (i.dirty) {
-      snapshot = i;
-      i.dirty = false;
-      hasNew = true;
-    }
-    portEXIT_CRITICAL(&slotMux);
+      portENTER_CRITICAL(&slotMux);
+      if (i.dirty) {
+        snapshot = i;
+        i.dirty = false;
+        hasNew = true;
+      }
+      portEXIT_CRITICAL(&slotMux);
 
-    if (hasNew) {
-      Serial.printf("nodeId=%d seq=%lu val1=%.2f val2=%.2f val3=%.2f dirty=%d lastRx=%lu",
-        snapshot.packet.nodeId,
-        snapshot.packet.sequence,
-        snapshot.packet.temperatures[0],
-        snapshot.packet.temperatures[1],
-        snapshot.packet.temperatures[2],
-        snapshot.dirty,
-        snapshot.lastRxMs
-      );
+      if (hasNew) {
+        Serial.printf("nodeId=%d seq=%lu val1=%.2f val2=%.2f val3=%.2f dirty=%d lastRx=%lu\n",
+          snapshot.packet.nodeId,
+          snapshot.packet.sequence,
+          snapshot.packet.temperatures[0],
+          snapshot.packet.temperatures[1],
+          snapshot.packet.temperatures[2],
+          snapshot.dirty,
+          snapshot.lastRxMs
+        );
+      }
     }
   }
-  delay(500);
 }
