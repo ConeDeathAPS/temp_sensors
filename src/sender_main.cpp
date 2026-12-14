@@ -24,28 +24,7 @@ static void onSent(const wifi_tx_info_t *info, const esp_now_send_status_t statu
   Serial.println(status == ESP_NOW_SEND_SUCCESS ? "OK" : "FAIL");
 }
 
-// static void scanI2CBus() {
-//   uint8_t foundCount = 0;
-//   Serial.println("Scanning I2C/SMBus addresses...");
-//
-//   for (uint8_t addr = 0x01; addr < 0x7F; addr++) {
-//     Wire.beginTransmission(addr);
-//     uint8_t err = Wire.endTransmission();
-//
-//     if (err == 0) {
-//       Serial.printf("  Found device at 0x%02X\n", addr);
-//       foundCount++;
-//     } else if (err == 4) {
-//       Serial.printf("  Bus error at 0x%02X\n", addr);
-//     }
-//   }
-//
-//   if (foundCount == 0) {
-//     Serial.println("  No I2C devices responded.");
-//   } else {
-//     Serial.printf("Scan complete: %u device(s) found.\n", foundCount);
-//   }
-// }
+
 
 void setup() {
   Serial.begin(115200);
