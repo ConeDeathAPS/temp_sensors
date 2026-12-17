@@ -6,8 +6,8 @@
 // Created by Soren on 12/15/2026.
 //
 
-constexpr uint8_t SDA_PIN = 0; // Adjust to your ESP32-C3 SDA pin
-constexpr uint8_t SCL_PIN = 1; // Adjust to your ESP32-C3 SCL pin
+constexpr uint8_t SDA_PIN = 0;
+constexpr uint8_t SCL_PIN = 1;
 
 static void scanBus() {
     Serial.println("\nScanning SMBus/I2C (0x01..0x7F)...");
@@ -38,7 +38,7 @@ void setup() {
 
     // MLX90614 SMBus clock is 10 kHz to 100 kHz
     Wire.begin(SDA_PIN, SCL_PIN);
-    Wire.setClock(10000);
+    Wire.setClock(50000);
 
     scanBus();
 }

@@ -12,19 +12,23 @@ static constexpr uint8_t SDA_PIN = 0;
 static constexpr uint8_t SCL_PIN = 1;
 static constexpr uint8_t receiverMac[] = {0x7C, 0x4F, 0xAD, 0x79, 0xA2, 0xD8};
 
+static constexpr uint8_t INSIDE_ADDRESS = 0x5B;
+static constexpr uint8_t MIDDLE_ADDRESS = 0x5C;
+static constexpr uint8_t OUTSIDE_ADDRESS = 0x5D;
+
 static TemperaturePacket txData;
 static uint32_t counter = 0;
 static uint32_t lastReadMillis = 0;
 constexpr uint8_t nodeId = 1;
 
-static auto mlx = Adafruit_MLX90614();
+static auto inside = Adafruit_MLX90614();
+static auto middle = Adafruit_MLX90614();
+static auto outside = Adafruit_MLX90614();
 
 static void onSent(const wifi_tx_info_t *info, const esp_now_send_status_t status) {
   Serial.print("TX status: ");
   Serial.println(status == ESP_NOW_SEND_SUCCESS ? "OK" : "FAIL");
 }
-
-
 
 void setup() {
   Serial.begin(115200);
@@ -39,8 +43,14 @@ void setup() {
 
   // scanI2CBus();
 
-  if (!mlx.begin(0x5A)) {
-    Serial.println("Failed to initialize temperature sensor");
+  if (!inside.begin(INSIDE_ADDRESS)) {
+    Serial.println("Failed to initialize inside temperature sensor");
+  }
+  if (!middle.begin(MIDDLE_ADDRESS)) {
+    Serial.println("Failed to initialize middle temperature sensor");
+  }
+  if (!outside.begin(OUTSIDE_ADDRESS)) {
+    Serial.println("Failed to initialize outside temperature sensor");
   }
 
   delay(500);
@@ -65,24 +75,17 @@ void setup() {
 void loop() {
   if (const uint32_t now = millis(); now - lastReadMillis > 1000) {
     lastReadMillis = now;
-    const auto objectTemp = static_cast<float>(mlx.readObjectTempF());
-    const auto ambientTemp = static_cast<float>(mlx.readAmbientTempF());
-
-    if (!mlx.begin(0x5A)) {
-      Serial.println("Failed to initialize temperature sensor again");
-    }
+    const auto insideTemp = static_cast<float>(inside.readObjectTempF());
+    const auto middleTemp = static_cast<float>(middle.readObjectTempF());
+    const auto outsideTemp = static_cast<float>(outside.readObjectTempF());
 
     txData.sequence = ++counter;
-    txData.temperatures[0] = objectTemp;
-    txData.temperatures[1] = 23.4;
-    txData.temperatures[2] = 34.5;
+    txData.temperatures[0] = insideTemp;
+    txData.temperatures[1] = middleTemp;
+    txData.temperatures[2] = outsideTemp;
     txData.nodeId = nodeId;
 
-    Serial.print("Object Temperature: ");
-    Serial.println(objectTemp);
-
-    Serial.print("Ambient Temperature: ");
-    Serial.println(ambientTemp);
+    Serial.printf("Object Temperatures: inside=>%fF middle=%fF outside=>%fF\n", insideTemp, middleTemp, outsideTemp);
 
     const esp_err_t err = esp_now_send(
       receiverMac,
